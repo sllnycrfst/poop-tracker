@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💩 Poop Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #2a1d12;
+    --bg-2: #3a2817;
+    --panel: #43301c;
+    --panel-2: #543a22;
+    --border: #6b4a2a;
+    --text: #fdf3e7;
+    --muted: #c9a884;
+    --accent: #8b5a2b;        /* poo brown */
+    --accent-2: #b5793d;      /* lighter poo */
+    --good: #7cb342;          /* healthy green-brown */
+    --warn: #e0a030;          /* mustard */
+    --bad: #c0392b;           /* alarm red */
+    --poo: #6e4321;
+    --poo-light: #9c6b3a;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Fredoka", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background:
+      radial-gradient(circle at 20% 10%, #3a2817 0%, transparent 50%),
+      radial-gradient(circle at 80% 90%, #4a3017 0%, transparent 50%),
+      var(--bg);
+    background-color: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 24px 20px 80px; }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .title-row { display: flex; align-items: center; gap: 14px; }
+  h1 { font-size: 26px; font-weight: 700; margin: 0; letter-spacing: -0.01em; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+
+  /* ---- wobbling poo mascot + stink lines ---- */
+  .mascot { position: relative; width: 56px; height: 56px; flex-shrink: 0; }
+  .mascot .poo {
+    font-size: 44px; line-height: 56px; text-align: center; display: block;
+    animation: wobble 2.4s ease-in-out infinite; transform-origin: 50% 90%;
+    filter: drop-shadow(0 3px 2px rgba(0,0,0,.4));
+  }
+  .mascot:hover .poo { animation-duration: .5s; }
+  @keyframes wobble {
+    0%,100% { transform: rotate(-5deg) scale(1); }
+    25%     { transform: rotate(4deg) scale(1.04); }
+    50%     { transform: rotate(-3deg) scale(1); }
+    75%     { transform: rotate(5deg) scale(1.03); }
+  }
+  .stink { position: absolute; top: -14px; left: 0; right: 0; height: 22px; pointer-events: none; }
+  .stink span {
+    position: absolute; bottom: 0; width: 4px; height: 16px;
+    border: 2px solid var(--poo-light); border-top: none; border-bottom: none;
+    border-radius: 0 0 6px 6px; opacity: 0;
+    animation: rise 2.6s ease-in infinite;
+  }
+  .stink span:nth-child(1) { left: 12px; animation-delay: 0s; }
+  .stink span:nth-child(2) { left: 26px; animation-delay: .6s; height: 20px; }
+  .stink span:nth-child(3) { left: 40px; animation-delay: 1.2s; }
+  @keyframes rise {
+    0%   { opacity: 0; transform: translateY(8px) scaleY(.4); }
+    30%  { opacity: .85; }
+    100% { opacity: 0; transform: translateY(-18px) scaleY(1.2); }
+  }
+  /* whiff haze — soft drifting stench cloud */
+  .haze {
+    position: absolute; bottom: 4px; left: 50%; width: 64px; height: 64px;
+    transform: translateX(-50%); pointer-events: none; z-index: -1;
+    background: radial-gradient(ellipse at center bottom, rgba(170,130,70,.45), rgba(120,150,60,.18) 45%, transparent 72%);
+    filter: blur(7px); border-radius: 50%;
+    animation: whiff 4.5s ease-in-out infinite;
+  }
+  @keyframes whiff {
+    0%,100% { opacity: .22; transform: translateX(-50%) translateY(0) scale(1); }
+    50%     { opacity: .5;  transform: translateX(-55%) translateY(-12px) scale(1.18); }
+  }
+  /* fly — buzzes erratically round the poo */
+  .fly {
+    position: absolute; top: 4px; left: 4px; font-size: 13px; line-height: 1;
+    pointer-events: none; will-change: transform;
+    animation: flypath 6.5s linear infinite;
+  }
+  .fly span { display: inline-block; animation: buzz .1s steps(2) infinite; }
+  @keyframes flypath {
+    0%   { transform: translate(0,0); }
+    12%  { transform: translate(42px,8px); }
+    24%  { transform: translate(22px,40px); }
+    38%  { transform: translate(50px,30px); }
+    52%  { transform: translate(6px,22px); }
+    66%  { transform: translate(46px,-8px); }
+    80%  { transform: translate(-6px,30px); }
+    92%  { transform: translate(30px,4px); }
+    100% { transform: translate(0,0); }
+  }
+  @keyframes buzz {
+    0%,100% { transform: translate(0,0) rotate(-8deg); }
+    50%     { transform: translate(1px,-1px) rotate(8deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mascot .poo, .stink span, .haze, .fly, .fly span { animation: none; }
+    .haze { opacity: .3; }
+  }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 14px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 12px 0 6px; }
+  input, select, textarea, button {
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 11px;
+    width: 100%;
+  }
+  textarea { resize: vertical; min-height: 52px; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+  .row { display: flex; gap: 10px; }
+  .row > * { flex: 1; }
+  .bristol-opts { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 6px; }
+  .bristol-opts button {
+    padding: 10px 0; font-weight: 600; cursor: pointer; transition: .12s;
+  }
+  .bristol-opts button.sel { border-color: var(--accent); background: var(--accent); color: #08111f; }
+  .bristol-hint { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--accent-2), var(--poo));
+    color: #fff3e2; border-color: var(--poo); font-weight: 700; font-size: 16px;
+    cursor: pointer; margin-top: 16px; padding: 12px; letter-spacing: .01em;
+    box-shadow: 0 3px 0 #3a2310, 0 6px 12px rgba(0,0,0,.3);
+    transition: transform .08s, box-shadow .08s, filter .12s;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-primary:active { transform: translateY(3px); box-shadow: 0 0 0 #3a2310, 0 2px 6px rgba(0,0,0,.3); }
+  /* themed scrollbar */
+  .log-list::-webkit-scrollbar { width: 10px; }
+  .log-list::-webkit-scrollbar-thumb { background: var(--poo-light); border-radius: 99px; border: 2px solid var(--panel); }
+  .log-list::-webkit-scrollbar-track { background: transparent; }
+  .btn-ghost { background: transparent; cursor: pointer; width: auto; padding: 6px 12px; font-size: 12px; }
+  .btn-ghost:hover { border-color: var(--accent); }
+
+  /* calendar */
+  .cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .cal-nav { display: flex; gap: 6px; }
+  .cal-nav button { width: auto; padding: 5px 11px; cursor: pointer; background: var(--panel-2); }
+  .cal-nav button:hover { border-color: var(--accent); }
+  .cal-month { font-weight: 600; font-size: 15px; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+  .cal-dow { text-align: center; font-size: 11px; color: var(--muted); padding: 4px 0; }
+  .cal-cell {
+    aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel-2); position: relative; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 13px; transition: .12s;
+  }
+  .cal-cell.empty { background: transparent; border: none; cursor: default; }
+  .cal-cell.today { border-color: var(--accent); }
+  .cal-cell:not(.empty):hover { border-color: var(--accent); }
+  .cal-cell .dots { display: flex; gap: 2px; position: absolute; bottom: 6px; }
+  .cal-cell .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--good); }
+  .cal-cell .cnt { position: absolute; top: 4px; right: 6px; font-size: 10px; color: var(--muted); }
+  .cal-cell.sel { box-shadow: 0 0 0 2px var(--accent) inset; }
+
+  /* log list */
+  .stats { display: flex; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+  .stat { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; }
+  .stat .n { font-size: 18px; font-weight: 700; }
+  .stat .l { font-size: 11px; color: var(--muted); }
+  .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+  .log-item { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; gap: 10px; align-items: flex-start; }
+  .log-item .b { width: 30px; height: 30px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-weight: 700; flex-shrink: 0; }
+  .log-item .meta { flex: 1; min-width: 0; }
+  .log-item .when { font-size: 13px; font-weight: 600; }
+  .log-item .desc { font-size: 12px; color: var(--muted); margin-top: 2px; word-break: break-word; }
+  .log-item .del { width: auto; background: transparent; border: none; color: var(--muted); cursor: pointer; padding: 2px 6px; font-size: 16px; line-height: 1; }
+  .log-item .del:hover { color: var(--bad); }
+  .empty-state { color: var(--muted); font-size: 13px; text-align: center; padding: 24px 0; }
+  .toolbar { display: flex; gap: 8px; justify-content: flex-end; margin-top: 14px; }
+  .pill { display: inline-block; font-size: 10px; padding: 1px 6px; border-radius: 99px; margin-left: 6px; }
+  .pill.good { background: rgba(63,185,80,.15); color: var(--good); }
+  .pill.warn { background: rgba(210,153,34,.15); color: var(--warn); }
+  .pill.bad { background: rgba(248,81,73,.15); color: var(--bad); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title-row">
+      <div class="mascot">
+        <div class="haze"></div>
+        <div class="stink"><span></span><span></span><span></span></div>
+        <span class="poo">💩</span>
+        <span class="fly"><span>🪰</span></span>
+      </div>
+      <div>
+        <h1>The Daily Dump</h1>
+        <div class="sub">Track your turds · Bristol Stool Scale · all data stays in this loo (browser)</div>
+      </div>
+    </div>
+    <div class="cal-nav">
+      <button class="btn-ghost" id="exportBtn">Export</button>
+      <button class="btn-ghost" id="importBtn">Import</button>
+      <input type="file" id="importFile" accept="application/json" style="display:none">
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- LOG ENTRY -->
+    <div class="card">
+      <h2>💩 Drop a Log</h2>
+      <div class="row">
+        <div>
+          <label for="date">Date</label>
+          <input type="date" id="date">
+        </div>
+        <div>
+          <label for="time">Time</label>
+          <input type="time" id="time">
+        </div>
+      </div>
+
+      <label>Bristol type (consistency)</label>
+      <div class="bristol-opts" id="bristol"></div>
+      <div class="bristol-hint" id="bristolHint">Pick a type — 3 &amp; 4 are ideal.</div>
+
+      <div class="row">
+        <div>
+          <label for="size">Size / volume</label>
+          <select id="size">
+            <option value="">—</option>
+            <option>Small</option>
+            <option selected>Normal</option>
+            <option>Large</option>
+          </select>
+        </div>
+        <div>
+          <label for="strain">Strain / ease</label>
+          <select id="strain">
+            <option value="">—</option>
+            <option>Easy</option>
+            <option selected>Normal</option>
+            <option>Some strain</option>
+            <option>Hard strain</option>
+          </select>
+        </div>
+      </div>
+
+      <label for="notes">Notes (blood, pain, color, food triggers…)</label>
+      <textarea id="notes" placeholder="Optional"></textarea>
+
+      <button class="btn-primary" id="addBtn">💩 Log the dump</button>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="card">
+      <h2>Calendar</h2>
+      <div class="cal-head">
+        <div class="cal-month" id="calMonth"></div>
+        <div class="cal-nav">
+          <button id="prevMonth">‹</button>
+          <button id="todayBtn">Today</button>
+          <button id="nextMonth">›</button>
+        </div>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+  </div>
+
+  <!-- LOG LIST -->
+  <div class="card" style="margin-top:16px;">
+    <h2 id="logTitle">All Entries</h2>
+    <div class="stats" id="stats"></div>
+    <div class="log-list" id="logList"></div>
+    <div class="toolbar">
+      <button class="btn-ghost" id="showAll" style="display:none;">Show all entries</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const BRISTOL = {
+  1: { label: "Separate hard lumps (severe constipation)", cls: "bad", color: "#f85149" },
+  2: { label: "Lumpy & sausage-like (mild constipation)",   cls: "warn", color: "#d29922" },
+  3: { label: "Sausage with cracks (normal)",               cls: "good", color: "#3fb950" },
+  4: { label: "Smooth soft sausage (ideal)",                cls: "good", color: "#3fb950" },
+  5: { label: "Soft blobs, clear edges (lacking fibre)",    cls: "warn", color: "#d29922" },
+  6: { label: "Mushy, ragged edges (mild diarrhea)",        cls: "warn", color: "#d29922" },
+  7: { label: "Watery, no solids (diarrhea)",               cls: "bad", color: "#f85149" },
+};
+
+const KEY = "bowel-log-v1";
+let entries = load();
+let selBristol = 4;
+let viewYear, viewMonth, selDate = null;
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+  catch { return []; }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(entries)); }
+function uid() { return Date.now().toString(36) + Math.floor(performance.now()).toString(36); }
+
+function pad(n) { return String(n).padStart(2, "0"); }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth()+1) + "-" + pad(d.getDate()); }
+function nowParts() {
+  const d = new Date();
+  return { date: ymd(d), time: pad(d.getHours()) + ":" + pad(d.getMinutes()) };
+}
+
+// ---- build Bristol picker ----
+const bristolEl = document.getElementById("bristol");
+const bristolHint = document.getElementById("bristolHint");
+for (let i = 1; i <= 7; i++) {
+  const b = document.createElement("button");
+  b.textContent = i;
+  b.dataset.v = i;
+  if (i === selBristol) b.classList.add("sel");
+  b.onclick = () => {
+    selBristol = i;
+    [...bristolEl.children].forEach(c => c.classList.toggle("sel", +c.dataset.v === i));
+    bristolHint.textContent = "Type " + i + " — " + BRISTOL[i].label;
+  };
+  bristolEl.appendChild(b);
+}
+
+// ---- defaults ----
+function resetForm() {
+  const np = nowParts();
+  document.getElementById("date").value = np.date;
+  document.getElementById("time").value = np.time;
+  document.getElementById("size").value = "Normal";
+  document.getElementById("strain").value = "Normal";
+  document.getElementById("notes").value = "";
+}
+
+// ---- add ----
+document.getElementById("addBtn").onclick = () => {
+  const date = document.getElementById("date").value;
+  const time = document.getElementById("time").value;
+  if (!date) { alert("Pick a date"); return; }
+  entries.push({
+    id: uid(), date, time: time || "",
+    bristol: selBristol,
+    size: document.getElementById("size").value,
+    strain: document.getElementById("strain").value,
+    notes: document.getElementById("notes").value.trim(),
+  });
+  save();
+  resetForm();
+  render();
+};
+
+// ---- calendar ----
+function renderCalendar() {
+  const grid = document.getElementById("calGrid");
+  grid.innerHTML = "";
+  ["S","M","T","W","T","F","S"].forEach(d => {
+    const c = document.createElement("div");
+    c.className = "cal-dow"; c.textContent = d; grid.appendChild(c);
+  });
+  document.getElementById("calMonth").textContent =
+    new Date(viewYear, viewMonth, 1).toLocaleString("default", { month: "long", year: "numeric" });
+
+  const first = new Date(viewYear, viewMonth, 1).getDay();
+  const days = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const todayStr = ymd(new Date());
+
+  // count per date
+  const byDate = {};
+  entries.forEach(e => { byDate[e.date] = (byDate[e.date] || 0) + 1; });
+
+  for (let i = 0; i < first; i++) {
+    const c = document.createElement("div"); c.className = "cal-cell empty"; grid.appendChild(c);
+  }
+  for (let day = 1; day <= days; day++) {
+    const ds = viewYear + "-" + pad(viewMonth+1) + "-" + pad(day);
+    const cell = document.createElement("div");
+    cell.className = "cal-cell";
+    if (ds === todayStr) cell.classList.add("today");
+    if (ds === selDate) cell.classList.add("sel");
+    cell.innerHTML = "<span>" + day + "</span>";
+    const cnt = byDate[ds] || 0;
+    if (cnt) {
+      const dots = document.createElement("div");
+      dots.className = "dots";
+      const dayEntries = entries.filter(e => e.date === ds);
+      dayEntries.slice(0, 4).forEach(e => {
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        dot.style.background = BRISTOL[e.bristol].color;
+        dots.appendChild(dot);
+      });
+      cell.appendChild(dots);
+      const c = document.createElement("div");
+      c.className = "cnt"; c.textContent = cnt;
+      cell.appendChild(c);
+    }
+    cell.onclick = () => { selDate = (selDate === ds ? null : ds); render(); };
+    grid.appendChild(cell);
+  }
+}
+document.getElementById("prevMonth").onclick = () => { if (--viewMonth < 0) { viewMonth = 11; viewYear--; } renderCalendar(); };
+document.getElementById("nextMonth").onclick = () => { if (++viewMonth > 11) { viewMonth = 0; viewYear++; } renderCalendar(); };
+document.getElementById("todayBtn").onclick = () => { const d = new Date(); viewYear = d.getFullYear(); viewMonth = d.getMonth(); selDate = null; render(); };
+
+// ---- log list + stats ----
+function renderLog() {
+  const list = document.getElementById("logList");
+  const title = document.getElementById("logTitle");
+  const showAll = document.getElementById("showAll");
+  list.innerHTML = "";
+
+  let shown = [...entries].sort((a,b) => (b.date + (b.time||"")).localeCompare(a.date + (a.time||"")));
+  if (selDate) {
+    shown = shown.filter(e => e.date === selDate);
+    title.textContent = "Entries · " + selDate;
+    showAll.style.display = "inline-block";
+  } else {
+    title.textContent = "All Entries";
+    showAll.style.display = "none";
+  }
+
+  if (!shown.length) {
+    list.innerHTML = '<div class="empty-state">No entries' + (selDate ? " on this day." : " yet. Add one to start tracking.") + '</div>';
+  }
+  shown.forEach(e => {
+    const item = document.createElement("div");
+    item.className = "log-item";
+    const b = BRISTOL[e.bristol];
+    const details = [];
+    if (e.size) details.push(e.size);
+    if (e.strain) details.push(e.strain);
+    if (e.notes) details.push(e.notes);
+    item.innerHTML =
+      '<div class="b" style="background:' + b.color + '22;color:' + b.color + '">' + e.bristol + '</div>' +
+      '<div class="meta">' +
+        '<div class="when">' + e.date + (e.time ? " · " + e.time : "") +
+          '<span class="pill ' + b.cls + '">Type ' + e.bristol + '</span></div>' +
+        '<div class="desc">' + escapeHtml(b.label) + (details.length ? " — " + escapeHtml(details.join(" · ")) : "") + '</div>' +
+      '</div>' +
+      '<button class="del" title="Delete">×</button>';
+    item.querySelector(".del").onclick = () => {
+      entries = entries.filter(x => x.id !== e.id);
+      save(); render();
+    };
+    list.appendChild(item);
+  });
+}
+document.getElementById("showAll").onclick = () => { selDate = null; render(); };
+
+function renderStats() {
+  const el = document.getElementById("stats");
+  const scope = selDate ? entries.filter(e => e.date === selDate) : entries;
+  if (!scope.length) { el.innerHTML = ""; return; }
+
+  // last 7 days frequency (overall, not scope)
+  const today = new Date();
+  const wk = new Set();
+  let last7 = 0;
+  entries.forEach(e => {
+    const diff = (today - new Date(e.date)) / 86400000;
+    if (diff >= 0 && diff < 7) last7++;
+  });
+  const avgBristol = (scope.reduce((s,e) => s + e.bristol, 0) / scope.length).toFixed(1);
+  const ideal = scope.filter(e => e.bristol === 3 || e.bristol === 4).length;
+  const idealPct = Math.round(ideal / scope.length * 100);
+
+  el.innerHTML =
+    stat(scope.length, selDate ? "entries this day" : "total entries") +
+    stat(last7, "last 7 days") +
+    stat(avgBristol, "avg Bristol type") +
+    stat(idealPct + "%", "ideal (type 3–4)");
+}
+function stat(n, l) { return '<div class="stat"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>'; }
+
+function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+// ---- export / import ----
+document.getElementById("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "bowel-log-" + ymd(new Date()) + ".json";
+  a.click();
+};
+document.getElementById("importBtn").onclick = () => document.getElementById("importFile").click();
+document.getElementById("importFile").onchange = (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      if (!Array.isArray(data)) throw 0;
+      if (confirm("Import " + data.length + " entries? This merges with existing.")) {
+        const ids = new Set(entries.map(e => e.id));
+        data.forEach(e => { if (!ids.has(e.id)) entries.push(e); });
+        save(); render();
+      }
+    } catch { alert("Invalid file."); }
+    ev.target.value = "";
+  };
+  r.readAsText(f);
+};
+
+function render() { renderCalendar(); renderLog(); renderStats(); }
+
+// init
+(function init() {
+  const d = new Date();
+  viewYear = d.getFullYear(); viewMonth = d.getMonth();
+  resetForm();
+  bristolHint.textContent = "Type 4 — " + BRISTOL[4].label;
+  render();
+})();
+</script>
+</body>
+</html>
